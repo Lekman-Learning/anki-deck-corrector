@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+anki-ord/uppslag/
+anki-ord/sessions/
+anki-ord/backuper/
