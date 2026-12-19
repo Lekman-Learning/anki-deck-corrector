@@ -37,6 +37,10 @@ svarighetskoll.py   flags definitions that explain a hard word with another
                     word that is itself in the deck
    │
    ▼
+ollama_forslag.py   optional: a local Ollama model suggests a corrected main
+                    meaning for each flagged card (suggestions only, see below)
+   │
+   ▼
 kortgranskare.py    applicera → paket → verdikt → slapp
    applicera        write to Anki (blocked unless the source check is present
                     and the hard style rules pass)
@@ -113,14 +117,42 @@ python kortgranskare.py applicera <file>    # then: paket, verdikt, slapp
 python lint_adamtal.py                      # retroactive style lint of the whole deck
 ```
 
+### Suggestions from a local model (Ollama)
+
+This step is optional. It runs on your own computer. Nothing is sent to a
+cloud service. It reads the cards that the pre-check flagged and asks a local
+model for a better main meaning. It never changes a card. The dictionary
+review still decides.
+
+1. Install [Ollama](https://ollama.com/download).
+2. Download the model: `ollama pull qwen2.5:7b`
+3. Make sure Ollama is running.
+4. Run the step:
+
+```bash
+cd anki-ord
+python ollama_forslag.py sessions/<file>.json --limit 5
+python forgranska.py sessions/<file>_ollama-forslag.json   # check the suggestions
+```
+
+Useful options: `--dry-run` prints the prompts and calls nothing. `--limit N`
+stops after N cards. `--modell NAME` picks another model. `--timeout SECONDS`
+waits longer for slow machines.
+
+The suggestions go to `<file>_ollama-forslag.json`. It has the same shape as a
+session file, but no card is marked approved or applied, so
+`kortgranskare.py applicera` skips it. If Ollama is not running, the script
+stops with a clear error. Bad JSON from the model is skipped and reported.
+The tests mock the HTTP call. They do not need Ollama.
+
 `blindgranska.py` refuses to run if `ANTHROPIC_API_KEY` is set, so the review
 runs on a subscription and never bills the API by accident.
 
 ## Repository layout
 
 ```
-anki-ord/   the pipeline: 19 modules, standard library only (no pip installs)
-tests/      79 offline unit tests, network disabled
+anki-ord/   the pipeline: 20 modules, standard library only (no pip installs)
+tests/      99 offline unit tests, network disabled
 ```
 
 The deck data, the dictionary cache, the review logs and about 370 one-off
